@@ -25,7 +25,7 @@ public class WebI18nFilter implements WebFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         String language = exchange.getRequest().getHeaders().getFirst("content-language");
         Locale locale = Locale.getDefault();
-        if (language != null && language.length() > 0) {
+        if (language != null && !language.isEmpty()) {
             String[] split = language.split("_");
             locale = new Locale(split[0], split[1]);
         }

@@ -61,6 +61,9 @@ public class TokenController {
     private final SysLoginService sysLoginService;
     private final ScheduledExecutorService scheduledExecutorService;
 
+    // 消费者端（调用方） 引用远程服务的注解 @DubboReference
+    // Dubbo>Feign>RestTemplate
+
     @DubboReference
     private final RemoteConfigService remoteConfigService;
     @DubboReference
@@ -86,6 +89,7 @@ public class TokenController {
         // 授权类型和客户端id
         String clientId = loginBody.getClientId();
         String grantType = loginBody.getGrantType();
+        // 通过客户端id 查询客户端信息
         RemoteClientVo clientVo = remoteClientService.queryByClientId(clientId);
 
         // 查询不到 client 或 client 内不包含 grantType
@@ -95,15 +99,15 @@ public class TokenController {
         } else if (!SystemConstants.NORMAL.equals(clientVo.getStatus())) {
             return R.fail(MessageUtils.message("auth.grant.type.blocked"));
         }
+
         // 校验租户
         sysLoginService.checkTenant(loginBody.getTenantId());
         // 登录
         LoginVo loginVo = IAuthStrategy.login(body, clientVo, grantType);
 
         Long userId = LoginHelper.getUserId();
-        scheduledExecutorService.schedule(() -> {
-            remoteMessageService.publishMessage(List.of(userId), "欢迎登录RuoYi-Cloud-Plus微服务管理系统");
-        }, 3, TimeUnit.SECONDS);
+        scheduledExecutorService.schedule(() ->
+                remoteMessageService.publishMessage(List.of(userId), "欢迎登录RuoYi-Cloud-Plus微服务管理系统"), 3, TimeUnit.SECONDS);
         return R.ok(loginVo);
     }
 
